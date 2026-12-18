@@ -3,7 +3,7 @@ Contributors: stiofansisland, paoltaia
 Tags:  Google Maps, Google Maps KEY, Google Maps API KEY, Google Maps callback, Google Maps API callback
 Donate link: https://wpgeodirectory.com
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 1.2.16
 Requires PHP: 7.4
 License: GPLv3
@@ -81,6 +81,10 @@ Ask and they shall be answered
 3. Copy API KEY, paste in Settings and save.
 
 == Changelog ==
+
+= 1.2.17 - TBD =
+* Added extra data sanitization and output escaping - CHANGED/SECURITY
+* Updated the Generate API Key button to enable the current Google Maps APIs, including Places API (New) and Routes API - CHANGED
 
 = 1.2.16 - 2026-09-30 =
 * Enhanced data sanitization and output escaping - CHANGED/SECURITY
