@@ -17,7 +17,7 @@
  * Text Domain: gmaps-api-key
  * Domain Path: /languages
  * Requires at least: 6.0
- * Tested up to: 7.1
+ * Tested up to: 7.2
  */
 
 // If this file is called directly, abort.
@@ -81,6 +81,10 @@ function rgmk_get_api_key() {
  * @return bool True if the url host and path belong to the Google Maps JavaScript API.
  */
 function rgmk_is_google_maps_js_url( $url ) {
+	if ( ! is_string( $url ) || '' === $url ) {
+		return false;
+	}
+
 	$parts = wp_parse_url( html_entity_decode( $url, ENT_QUOTES ) );
 
 	if ( empty( $parts['host'] ) || empty( $parts['path'] ) ) {
@@ -104,43 +108,108 @@ function rgmk_is_google_maps_js_url( $url ) {
  *
  * @return string Modified url.
  */
-function rgmk_find_add_key( $url, $original_url, $_context ) {
-	$key = rgmk_get_api_key();
-
-	// If no key added no point in checking
-	if ( ! $key ) {
+function rgmk_find_add_key( $url, $original_url = '', $_context = 'display' ) {
+	if ( ! is_string( $url ) || '' === $url ) {
 		return $url;
 	}
 
-	// Check Google Maps API Url.
-	if ( rgmk_is_google_maps_js_url( $url ) ) {
-		// Only HTML encode the ampersand when the url is escaped for display.
-		$amp = 'display' === $_context ? '&amp;' : '&';
+	$key = rgmk_get_api_key();
 
-		if ( strstr( $url, "key=" ) === false ) {
-			// Key not exists
-			$url = str_replace( "&#038;", "&amp;", $url );
-			$url = add_query_arg( 'key', rawurlencode( $key ), $url );
-			$url = str_replace( "&key=", $amp . "key=", $url );
-		} else {
-			// Key exists
-			if ( strstr( $url, "key=" . $key ) === false ) {
-				$url = str_replace( array( "&#038;", "&amp;key=" ), array( "&amp;", "&key=" ), $url );
-				$url = remove_query_arg( 'key', $url );
-				$url = add_query_arg( 'key', rawurlencode( $key ), $url );
-				$url = str_replace( "&key=", $amp . "key=", $url );
-			}
-		}
-
-		// Since January 2023 Google made callback as a required parameter.
-		if ( strstr( $url, "?callback=" ) === false && strstr( $url, "&callback=" ) === false && strstr( $url, ";callback=" ) === false ) {
-			$url = str_replace( "&#038;", "&amp;", $url );
-			$url = add_query_arg( 'callback', 'rgmkInitGoogleMaps', $url );
-			$url = str_replace( "&callback=", $amp . "callback=", $url );
-		}
+	// If no key added no point in checking
+	if ( ! $key || ! rgmk_is_google_maps_js_url( $url ) ) {
+		return $url;
 	}
 
-	return $url;
+	/*
+	 * The url has already been sanitized by esc_url() at this point.
+	 */
+	$display = 'display' === $_context;
+
+	// Split off the fragment. In display context skip the "#" of HTML entities like &#038;.
+	$fragment = '';
+
+	if ( $display ) {
+		$hash_pos = preg_match( '/(?<!&)#/', $url, $matches, PREG_OFFSET_CAPTURE ) ? $matches[0][1] : false;
+	} else {
+		$hash_pos = strpos( $url, '#' );
+	}
+
+	if ( false !== $hash_pos ) {
+		$fragment = substr( $url, $hash_pos );
+		$base     = substr( $url, 0, $hash_pos );
+	} else {
+		$base = $url;
+	}
+
+	// Use plain separators while working on the query.
+	$base = str_replace( array( '&#038;', '&amp;' ), '&', $base );
+	if ( $display ) {
+		$base = str_replace( '&#039;', "'", $base );
+	}
+
+	$query     = '';
+	$query_pos = strpos( $base, '?' );
+	if ( false !== $query_pos ) {
+		$query = substr( $base, $query_pos + 1 );
+		$base  = substr( $base, 0, $query_pos );
+	}
+
+	$args         = array();
+	$has_key      = false;
+	$has_callback = false;
+	$changed      = false;
+
+	foreach ( preg_split( '/&(?!#?[a-zA-Z0-9]+;)/', $query ) as $arg ) {
+		if ( '' === $arg ) {
+			continue;
+		}
+
+		$name = explode( '=', $arg, 2 );
+		$name = $name[0];
+
+		if ( 'key' === $name ) {
+			if ( ! $has_key && 'key=' . $key === $arg ) {
+				// The saved key is already there.
+				$has_key = true;
+				$args[]  = $arg;
+			} else {
+				// Remove a different or duplicate key.
+				$changed = true;
+			}
+
+			continue;
+		}
+
+		if ( 'callback' === $name ) {
+			$has_callback = true;
+		}
+
+		$args[] = $arg;
+	}
+
+	// Nothing to change, return the url as it was.
+	if ( $has_key && $has_callback && ! $changed ) {
+		return $url;
+	}
+
+	if ( ! $has_key ) {
+		$args[] = 'key=' . rawurlencode( $key );
+	}
+
+	// Since January 2023 Google made callback as a required parameter.
+	if ( ! $has_callback ) {
+		$args[] = 'callback=rgmkInitGoogleMaps';
+	}
+
+	$base .= '?' . implode( '&', $args );
+
+	// Encode the ampersands and single quotes again, as esc_url() does for display.
+	if ( $display ) {
+		$base = preg_replace( '/&(?!#?[a-zA-Z0-9]+;)/', '&#038;', $base );
+		$base = str_replace( "'", '&#039;', $base );
+	}
+
+	return $base . $fragment;
 }
 add_filter( 'clean_url', 'rgmk_find_add_key', 99, 3 );
 
@@ -167,14 +236,42 @@ function rgmk_add_admin_menu_html() {
 
 	if ( isset( $_POST['rgmk_google_map_api_key'] ) && ! empty( $_POST['rgmk_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['rgmk_nonce'] ) ), 'rgmk_save' ) && current_user_can( 'manage_options' ) ) {
 		$key     = rgmk_sanitize_api_key( sanitize_text_field( wp_unslash( $_POST['rgmk_google_map_api_key'] ) ) );
-		$updated = update_option( 'rgmk_google_map_api_key', $key );
+		update_option( 'rgmk_google_map_api_key', $key );
+
+		// update_option() returns false when the value is unchanged, the save still succeeded.
+		$updated = true;
+	} elseif ( isset( $_POST['rgmk_google_map_api_key'] ) ) {
+		echo '<div class="notice notice-error"><p><strong>' . esc_html__( 'The key could not be saved. Please reload the page and try again.', 'gmaps-api-key' ) . '</strong></p></div>';
 	}
 
 	if ( $updated ) {
 		echo '<div class="updated fade"><p><strong>' . esc_html__( 'Key Updated!', 'gmaps-api-key' ) . '</strong></p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
-	$gm_api_url = 'https://console.cloud.google.com/apis/enableflow?apiid=maps_backend,static_maps_backend,street_view_image_backend,maps_embed_backend,places_backend,geocoding_backend,directions_backend,distance_matrix_backend,geolocation,elevation_backend,timezone_backend&keyType=CLIENT_SIDE&reusekey=true&pli=1';
+	/*
+	 * APIs enabled by the "Generate API Key" button:
+	 * Maps JavaScript, Maps Static, Street View Static, Maps Embed, Places (New), Places (Legacy),
+	 * Geocoding, Geolocation, Routes, Directions (Legacy), Distance Matrix (Legacy), Elevation and Time Zone.
+	 * Legacy APIs are kept for themes and plugins that still use them; Google does not allow new projects
+	 * to enable them since March 2025, Places (New) and Routes replace them.
+	 */
+	$gm_api_ids = array(
+		'maps-backend.googleapis.com',
+		'static-maps-backend.googleapis.com',
+		'street-view-image-backend.googleapis.com',
+		'maps-embed-backend.googleapis.com',
+		'places.googleapis.com',
+		'places-backend.googleapis.com',
+		'geocoding-backend.googleapis.com',
+		'geolocation.googleapis.com',
+		'routes.googleapis.com',
+		'directions-backend.googleapis.com',
+		'distance-matrix-backend.googleapis.com',
+		'elevation-backend.googleapis.com',
+		'timezone-backend.googleapis.com',
+	);
+
+	$gm_api_url = 'https://console.cloud.google.com/apis/enableflow?apiid=' . implode( ',', $gm_api_ids ) . '&keyType=CLIENT_SIDE&reusekey=true&pli=1';
 	?>
 	<div class="wrap">
 		<h2><?php esc_html_e( 'Retro Add Google Maps API KEY', 'gmaps-api-key' ); ?></h2>
@@ -184,7 +281,7 @@ function rgmk_add_admin_menu_html() {
 			<tbody>
 				<tr>
 					<th scope="row"><label for="gd-api-key"><?php esc_html_e( 'Generate API Key', 'gmaps-api-key' ); ?></label></th>
-					<td><a id="gd-api-key" onclick='window.open(this.href, "newwindow", "noopener,noreferrer,width=600,height=400"); return false;' href="<?php echo esc_url( $gm_api_url ); ?>" target="_blank" rel="noopener noreferrer" class="button-primary" name="<?php esc_attr_e( 'Generate API Key - ( MUST be logged in to your Google account )', 'gmaps-api-key' ); ?>"><?php esc_html_e( 'Generate API Key', 'gmaps-api-key' ); ?></a><p class="description"><?php esc_html_e( 'MUST be logged in to your Google account', 'gmaps-api-key' ); ?></p></td>
+					<td><a id="gd-api-key" onclick='window.open(this.href, "newwindow", "noopener,noreferrer,width=600,height=400"); return false;' href="<?php echo esc_url( $gm_api_url ); ?>" target="_blank" rel="noopener noreferrer" class="button-primary" title="<?php esc_attr_e( 'Generate API Key - ( MUST be logged in to your Google account )', 'gmaps-api-key' ); ?>"><?php esc_html_e( 'Generate API Key', 'gmaps-api-key' ); ?></a><p class="description"><?php esc_html_e( 'MUST be logged in to your Google account', 'gmaps-api-key' ); ?></p></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="rgmk_google_map_api_key"><?php esc_html_e( 'Google Maps API KEY', 'gmaps-api-key' ); ?></label></th>
@@ -225,7 +322,6 @@ function rgmk_show_geodirectory_offer() {
 		}
 	}
 }
-
 add_action( 'admin_notices', 'rgmk_show_geodirectory_offer' );
 
 /**
@@ -249,3 +345,4 @@ function rgmk_add_callback_script() {
 }
 add_action( 'wp_head', 'rgmk_add_callback_script', 1 );
 add_action( 'admin_head', 'rgmk_add_callback_script', 1 );
+add_action( 'login_head', 'rgmk_add_callback_script', 1 );
