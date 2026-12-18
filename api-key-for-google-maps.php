@@ -121,7 +121,9 @@ function rgmk_find_add_key( $url, $original_url = '', $_context = 'display' ) {
 	}
 
 	/*
-	 * The url has already been sanitized by esc_url() at this point.
+	 * The url has already been sanitized by esc_url() at this point. It is changed with plain
+	 * string operations only: url-decoding and rebuilding the query (as add_query_arg() and
+	 * remove_query_arg() do) would bring back characters that esc_url() has removed.
 	 */
 	$display = 'display' === $_context;
 
@@ -143,6 +145,7 @@ function rgmk_find_add_key( $url, $original_url = '', $_context = 'display' ) {
 
 	// Use plain separators while working on the query.
 	$base = str_replace( array( '&#038;', '&amp;' ), '&', $base );
+
 	if ( $display ) {
 		$base = str_replace( '&#039;', "'", $base );
 	}

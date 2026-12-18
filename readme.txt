@@ -82,6 +82,10 @@ Ask and they shall be answered
 
 == Changelog ==
 
+= 1.2.17 - TBD =
+* Added extra data sanitization and output escaping - CHANGED/SECURITY
+* Updated the Generate API Key button to enable the current Google Maps APIs, including Places API (New) and Routes API - CHANGED
+
 = 1.2.16 - 2026-09-30 =
 * Enhanced data sanitization and output escaping - CHANGED/SECURITY
 * Remove saved API key when the plugin is deleted - CHANGED
