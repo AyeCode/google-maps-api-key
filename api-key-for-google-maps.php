@@ -11,7 +11,7 @@
  * Plugin Name: API KEY for Google Maps
  * Plugin URI: https://wpgeodirectory.com/
  * Description: Automatically adds the Google API key and the required callback to Google Maps JavaScript API scripts enqueued by any theme or plugin.
- * Version: 1.2.16
+ * Version: 1.2.17
  * Author: AyeCode Ltd
  * Author URI: https://wpgeodirectory.com
  * Text Domain: gmaps-api-key
@@ -30,7 +30,7 @@ if ( ! defined( 'WPINC' ) ) {
  *
  * @since 1.0.0
  */
-define( "GMAPIKEY_VERSION", "1.2.16" );
+define( "GMAPIKEY_VERSION", "1.2.17" );
 
 
 add_action( 'plugins_loaded', 'rgmk_load_textdomain' );

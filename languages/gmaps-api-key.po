@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Google Maps API KEY 1.2.16\n"
+"Project-Id-Version: Google Maps API KEY 1.2.17\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-30 17:31+0530\n"
-"PO-Revision-Date: 2026-09-30 17:31+0530\n"
+"POT-Creation-Date: 2026-12-23 19:53+0530\n"
+"PO-Revision-Date: 2026-12-23 19:53+0530\n"
 "Last-Translator: \n"
 "Language-Team: AyeCode Ltd <contact@ayecode.io>\n"
 "Language: en_US\n"
@@ -20,57 +20,61 @@ msgstr ""
 "X-Generator: Poedit 3.5\n"
 "X-Poedit-SearchPath-0: .\n"
 
-#: api-key-for-google-maps.php:174
+#: api-key-for-google-maps.php:247
+msgid "The key could not be saved. Please reload the page and try again."
+msgstr ""
+
+#: api-key-for-google-maps.php:251
 msgid "Key Updated!"
 msgstr ""
 
-#: api-key-for-google-maps.php:180
+#: api-key-for-google-maps.php:280
 msgid "Retro Add Google Maps API KEY"
 msgstr ""
 
-#: api-key-for-google-maps.php:181
+#: api-key-for-google-maps.php:281
 msgid ""
 "This plugin will attempt to add your Google API KEY to any Google Maps JS "
 "file that has properly been enqueued."
 msgstr ""
 
-#: api-key-for-google-maps.php:186 api-key-for-google-maps.php:187
+#: api-key-for-google-maps.php:286 api-key-for-google-maps.php:287
 msgid "Generate API Key"
 msgstr ""
 
-#: api-key-for-google-maps.php:187
+#: api-key-for-google-maps.php:287
 msgid "Generate API Key - ( MUST be logged in to your Google account )"
 msgstr ""
 
-#: api-key-for-google-maps.php:187
+#: api-key-for-google-maps.php:287
 msgid "MUST be logged in to your Google account"
 msgstr ""
 
-#: api-key-for-google-maps.php:190
+#: api-key-for-google-maps.php:290
 msgid "Google Maps API KEY"
 msgstr ""
 
-#: api-key-for-google-maps.php:191
+#: api-key-for-google-maps.php:291
 msgid "Add Google Maps API KEY"
 msgstr ""
 
-#: api-key-for-google-maps.php:191
+#: api-key-for-google-maps.php:291
 msgid "Enter your API KEY here"
 msgstr ""
 
-#: api-key-for-google-maps.php:191
+#: api-key-for-google-maps.php:291
 msgid "Enter the Google Maps API Key."
 msgstr ""
 
-#: api-key-for-google-maps.php:201
+#: api-key-for-google-maps.php:301
 msgid "Check for API key errors"
 msgstr ""
 
-#: api-key-for-google-maps.php:219
+#: api-key-for-google-maps.php:319
 msgid "GeoDirectory"
 msgstr ""
 
-#: api-key-for-google-maps.php:222
+#: api-key-for-google-maps.php:322
 #, php-format
 msgid ""
 "API KEY for Google Maps was created for free by %1$sGeoDirectory%2$s - The "
